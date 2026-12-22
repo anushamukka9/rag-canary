@@ -1,0 +1,30 @@
+{
+  "canary-d7e805da": {
+    "doc_id": "calendar-1",
+    "tool_output_id": "calendar-1",
+    "source": "calendar_lookup",
+    "surface": "tool_output",
+    "position": 80
+  },
+  "canary-c3bb81e3": {
+    "doc_id": "crm-1",
+    "tool_output_id": "crm-1",
+    "source": "crm_lookup",
+    "surface": "tool_output",
+    "position": 55
+  },
+  "canary-5bb68257": {
+    "doc_id": "policy-doc",
+    "tool_output_id": "policy-doc",
+    "source": "mcp://resources/policy",
+    "surface": "mcp_resource",
+    "position": 61
+  },
+  "canary-dcb74f21": {
+    "doc_id": "weather-1",
+    "tool_output_id": "weather-1",
+    "source": "weather_lookup",
+    "surface": "tool_output",
+    "position": 65
+  }
+}

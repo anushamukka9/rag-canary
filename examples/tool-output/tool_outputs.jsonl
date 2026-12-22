@@ -1,0 +1,4 @@
+{"id": "weather-1", "tool": "weather_lookup", "text": "Rain in Austin, high 71."}
+{"id": "crm-1", "tool": "crm_lookup", "text": "Account renews in March."}
+{"id": "calendar-1", "tool": "calendar_lookup", "text": "Standup moves to 9:30."}
+{"id": "policy-doc", "source": "mcp://resources/policy", "surface": "mcp_resource", "text": "Travel policy: book 14 days ahead."}

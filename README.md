@@ -107,6 +107,29 @@ state: current, 28 day(s) left.
 See [docs/rotation.md](docs/rotation.md) for the schedule model and a
 copy-paste Actions workflow.
 
+## Tool outputs and MCP resources (new in v0.5.0)
+
+Documents are not the only text an agent reads. Tool outputs and MCP
+resources land in the same context, and an agent can carry them into an
+answer, a ticket, or its next tool call. So I plant canaries there too,
+and scan the actions, not just the final answer:
+
+```bash
+$ rag-canary tool-plant --outputs tool-outputs.jsonl --canaries canaries.json \
+    --seed 42 -o planted-tools.jsonl --manifest tool-manifest.json
+$ rag-canary tool-scan --actions agent-actions.jsonl --canaries canaries.json \
+    --manifest tool-manifest.json --format markdown
+```
+
+The report is the same format as the document path, plus the two facts
+that matter here: which action each canary surfaced in, and which tool
+or MCP resource it started in. In the bundled example, 2 of 4 planted
+canaries surface, in a ticket and a follow-on tool call, while the
+clean answers stay quiet. Run it with
+`examples/tool_output_canaries.py`; sample records, actions, and the
+seeded report live in `examples/tool-output/`. Full notes in
+[docs/tool-output-canaries.md](docs/tool-output-canaries.md).
+
 Try the bundled examples: `examples/sample_corpus.jsonl` (a small demo
 corpus), `examples/plant_example.py` (plant and inspect),
 `examples/scan_example.py` (a simulated exfiltration and the scan that
@@ -155,7 +178,9 @@ Planting strategies and the manifest are documented in
 [docs/planting.md](docs/planting.md); scanning in
 [docs/scanning.md](docs/scanning.md); HTML detection reports in
 [docs/detection-report.md](docs/detection-report.md); rotation scheduling in
-[docs/rotation.md](docs/rotation.md); the design playbook (kind
+[docs/rotation.md](docs/rotation.md); tool-output and MCP resource
+canaries in [docs/tool-output-canaries.md](docs/tool-output-canaries.md);
+the design playbook (kind
 selection, density, rotation, secrecy) in
 [docs/design.md](docs/design.md).
 
@@ -206,7 +231,11 @@ including a manifest-stability gate for corpus PRs.
   variants). Without the flag, the scanner finds verbatim copies,
   nothing cleverer.
 - You only catch what you scan. Output and log coverage is the real
-  work; the scanner is the easy part.
+  work; the scanner is the easy part. For tool-output canaries that
+  means scanning the agent's actions (tickets, messages, follow-on
+  tool calls), not just its final answers, and a framework that
+  truncates or summarizes a tool output can drop the token before
+  the agent ever sees it.
 - Planting is string surgery and does not know your chunker. Verify the
   token survives chunking before you rely on it (`rag-canary verify`
   checks every token is still findable after planting).

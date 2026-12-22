@@ -37,25 +37,37 @@ from .plant import plant_canaries
 from .report import LeakReport
 from .rotation import RotationStatus, rotation_status
 from .scan import Leak, scan_files, scan_text
+from .tool_output import (
+    TOOL_SURFACES,
+    ActionHit,
+    ToolScanReport,
+    plant_tool_canaries,
+    scan_agent_actions,
+)
 from .verify import VerifyReport, verify_planted
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "CANARY_KINDS",
     "SEVERITY_BY_KIND",
+    "TOOL_SURFACES",
+    "ActionHit",
     "Canary",
     "Leak",
     "LeakReport",
     "RotationStatus",
+    "ToolScanReport",
     "VerifyReport",
     "generate_canaries",
     "overall_severity",
     "plant_canaries",
+    "plant_tool_canaries",
     "render_attack_report_html",
     "render_leak_report_html",
     "rotate_canaries",
     "rotation_status",
+    "scan_agent_actions",
     "scan_files",
     "scan_text",
     "severity_for_kind",
