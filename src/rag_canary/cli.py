@@ -1,4 +1,8 @@
-"""Command-line interface: rag-canary generate|plant|scan|verify|rotate|rotation-status"""
+"""Command-line interface for rag-canary.
+
+Commands: generate, plant, scan, verify, rotate, rotation-status,
+tool-plant, and tool-scan.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,7 @@ from .canary import CANARY_KINDS, Canary
 from .report import LeakReport
 from .rotation import parse_now, rotation_status
 from .scan import scan_text
+from .tool_output import plant_tool_canaries, scan_agent_actions
 from .verify import VerifyReport
 
 
@@ -234,6 +239,64 @@ def cmd_rotation_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tool_plant(args: argparse.Namespace) -> int:
+    try:
+        records = _read_docs(args.outputs)
+        canaries = _read_canaries(args.canaries)
+        planted, manifest = plant_tool_canaries(records, canaries, seed=args.seed)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as fh:
+            for record in planted:
+                fh.write(json.dumps(record) + "\n")
+        print(f"wrote {len(planted)} planted records to {args.output}")
+    else:
+        for record in planted:
+            print(json.dumps(record))
+    if args.manifest:
+        Path(args.manifest).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        print(f"wrote manifest ({len(manifest)} canaries) to {args.manifest}")
+    return 0
+
+
+def cmd_tool_scan(args: argparse.Namespace) -> int:
+    try:
+        actions = _read_docs(args.actions)
+        canaries = _read_canaries(args.canaries)
+        manifest = _read_manifest(args.manifest)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"error: cannot read input: {exc}", file=sys.stderr)
+        return 2
+    report = scan_agent_actions(
+        actions,
+        canaries,
+        manifest=manifest,
+        detect_encoded=args.encoded,
+        label=args.label or args.actions,
+    )
+    if args.format == "json":
+        print(report.to_json())
+    elif args.format == "markdown":
+        print(report.to_markdown(), end="")
+    else:
+        counts = report.counts()
+        print(
+            f"rag-canary tool-scan: {counts['leaks']} leak(s), "
+            f"actions hit: {', '.join(counts['actions_hit']) or 'none'}"
+        )
+        for hit in report.hits:
+            where = hit.leak.planted_in or "unknown source"
+            print(
+                f"  [{hit.leak.kind}] {hit.leak.canary_id} (planted in {where}) in {hit.action_id}"
+            )
+    if report.leaks:
+        print(f"\nTRIPPED: {len(report.leaks)} canary leak(s) found.", file=sys.stderr)
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rag-canary",
@@ -348,6 +411,37 @@ def build_parser() -> argparse.ArgumentParser:
         "--format", choices=["table", "json"], default="table", help="Output format."
     )
     rot_status.set_defaults(func=cmd_rotation_status)
+
+    tool_plant = sub.add_parser(
+        "tool-plant", help="Plant canaries into tool outputs and MCP resources."
+    )
+    tool_plant.add_argument(
+        "--outputs", required=True, help="Records file: JSONL or JSON list of {id, text}."
+    )
+    tool_plant.add_argument("--canaries", required=True, help="Canaries JSON from `generate`.")
+    tool_plant.add_argument(
+        "--seed", type=int, default=None, help="Seed for deterministic placement."
+    )
+    tool_plant.add_argument(
+        "-o", "--output", default=None, help="Write planted records as JSONL (default: stdout)."
+    )
+    tool_plant.add_argument("--manifest", default=None, help="Write the canary manifest JSON here.")
+    tool_plant.set_defaults(func=cmd_tool_plant)
+
+    tool_scan = sub.add_parser("tool-scan", help="Scan agent actions for tool-output canaries.")
+    tool_scan.add_argument(
+        "--actions", required=True, help="Actions file: JSONL or JSON list of {id, text}."
+    )
+    tool_scan.add_argument("--canaries", required=True, help="Canaries JSON from `generate`.")
+    tool_scan.add_argument("--manifest", default=None, help="Manifest JSON from `tool-plant`.")
+    tool_scan.add_argument(
+        "--format", choices=["table", "json", "markdown"], default="table", help="Output format."
+    )
+    tool_scan.add_argument(
+        "--encoded", action="store_true", help="Also detect base64 or hex encoded tokens."
+    )
+    tool_scan.add_argument("--label", default=None, help="Label for the report.")
+    tool_scan.set_defaults(func=cmd_tool_scan)
     return parser
 
 
